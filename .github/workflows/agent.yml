@@ -1,0 +1,46 @@
+name: تقرير فرص الدخل المشروعة
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 9 * * 1"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: جلب المستودع
+        uses: actions/checkout@v4
+
+      - name: إعداد Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: إنشاء التقرير
+        run: python scripts/generate_report.py
+
+      - name: رفع التقرير كـ artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: opportunities-ar
+          path: OPPORTUNITIES_AR.md
+          if-no-files-found: error
+
+      - name: إنشاء فرع وتقديم التقرير للمراجعة
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: agent/opportunities-${{ github.run_id }}
+          delete-branch: true
+          title: "تحديث تقرير فرص الدخل المشروعة"
+          commit-message: "تحديث تقرير فرص الدخل المشروعة"
+          body: |
+            تم توليد هذا التقرير آليًا بواسطة الوكيل.
+            لا يتضمن أي معاملات مالية ولا يوصي بأي استثمار.
+            يرجى مراجعة المصادر والمحتوى قبل الدمج.
